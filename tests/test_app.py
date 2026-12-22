@@ -36,7 +36,7 @@ def test_get_product_by_id():
 def test_product_not_found():
     response = client.get("/products/99")
 
-    assert response.status_code == 200
+    assert response.status_code == 404
     assert response.json() == {
-        "message": "Product not found"
+        "detail": "Product not found"
     }

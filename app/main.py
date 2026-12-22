@@ -1,5 +1,5 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 app = FastAPI(
     title="ShopEasy",
@@ -8,6 +8,7 @@ app = FastAPI(
 )
 
 
+# Home endpoint
 @app.get("/")
 def home():
     return {
@@ -17,6 +18,7 @@ def home():
     }
 
 
+# Health check endpoint
 @app.get("/health")
 def health():
     return {
@@ -24,6 +26,7 @@ def health():
     }
 
 
+# Get all products
 @app.get("/products")
 def get_products():
     return {
@@ -47,6 +50,7 @@ def get_products():
     }
 
 
+# Get product by ID
 @app.get("/products/{product_id}")
 def get_product(product_id: int):
     products = [
@@ -59,4 +63,8 @@ def get_product(product_id: int):
         if product["id"] == product_id:
             return product
 
-    return {"message": "Product not found"}
+    # Return HTTP 404 if product does not exist
+    raise HTTPException(
+        status_code=404,
+        detail="Product not found"
+    )
