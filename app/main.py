@@ -11,9 +11,9 @@ app = FastAPI(
 def home():
     return {
         "message": "Welcome to ShopEasy",
-        "status": "running"
+        "status": "running",
+        "version": "1.0.0"
     }
-
 
 @app.get("/health")
 def health():
