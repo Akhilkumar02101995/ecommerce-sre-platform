@@ -29,7 +29,8 @@ def test_get_product_by_id():
     assert response.json() == {
         "id": 1,
         "name": "Laptop",
-        "price": 55000
+        "price": 55000.0,
+        "description": "High performance laptop"
     }
 
 

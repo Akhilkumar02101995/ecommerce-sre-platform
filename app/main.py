@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI, HTTPException
+from database.db import get_connection
 
 app = FastAPI(
     title="ShopEasy",
@@ -26,45 +27,67 @@ def health():
     }
 
 
-# Get all products
+# Get all products from PostgreSQL
 @app.get("/products")
 def get_products():
-    return {
-        "products": [
-            {
-                "id": 1,
-                "name": "Laptop",
-                "price": 55000
-            },
-            {
-                "id": 2,
-                "name": "Mobile",
-                "price": 25000
-            },
-            {
-                "id": 3,
-                "name": "Headphones",
-                "price": 2000
-            }
-        ]
-    }
+    connection = get_connection()
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, name, price, description
+                FROM products
+                ORDER BY id;
+            """)
+
+            rows = cursor.fetchall()
+
+            products = [
+                {
+                    "id": row[0],
+                    "name": row[1],
+                    "price": float(row[2]),
+                    "description": row[3]
+                }
+                for row in rows
+            ]
+
+        return {"products": products}
+
+    finally:
+        connection.close()
 
 
-# Get product by ID
+# Get product by ID from PostgreSQL
 @app.get("/products/{product_id}")
 def get_product(product_id: int):
-    products = [
-        {"id": 1, "name": "Laptop", "price": 55000},
-        {"id": 2, "name": "Mobile", "price": 25000},
-        {"id": 3, "name": "Headphones", "price": 2000}
-    ]
+    connection = get_connection()
 
-    for product in products:
-        if product["id"] == product_id:
-            return product
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id, name, price, description
+                FROM products
+                WHERE id = %s;
+                """,
+                (product_id,)
+            )
 
-    # Return HTTP 404 if product does not exist
-    raise HTTPException(
-        status_code=404,
-        detail="Product not found"
-    )
+            row = cursor.fetchone()
+
+            if row is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Product not found"
+                )
+
+            return {
+                "id": row[0],
+                "name": row[1],
+                "price": float(row[2]),
+                "description": row[3]
+            }
+
+    finally:
+        connection.close()
