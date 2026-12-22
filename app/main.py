@@ -1,6 +1,9 @@
 
 from fastapi import FastAPI, HTTPException
+from redis.exceptions import RedisError
+
 from database.db import get_connection
+from app.redis_client import get_cached_product, cache_product
 
 app = FastAPI(
     title="ShopEasy",
@@ -58,9 +61,24 @@ def get_products():
         connection.close()
 
 
-# Get product by ID from PostgreSQL
+# Get product by ID using Redis cache
 @app.get("/products/{product_id}")
 def get_product(product_id: int):
+
+    # Step 1: Check Redis cache
+    try:
+        cached_product = get_cached_product(product_id)
+
+        if cached_product is not None:
+            return {
+                **cached_product,
+                "cache": "HIT"
+            }
+
+    except RedisError:
+        pass
+
+    # Step 2: If cache misses, query PostgreSQL
     connection = get_connection()
 
     try:
@@ -82,7 +100,7 @@ def get_product(product_id: int):
                     detail="Product not found"
                 )
 
-            return {
+            product = {
                 "id": row[0],
                 "name": row[1],
                 "price": float(row[2]),
@@ -91,3 +109,15 @@ def get_product(product_id: int):
 
     finally:
         connection.close()
+
+    # Step 3: Save product in Redis cache
+    try:
+        cache_product(product_id, product)
+    except RedisError:
+        pass
+
+    # Step 4: Return product from PostgreSQL
+    return {
+        **product,
+        "cache": "MISS"
+    }

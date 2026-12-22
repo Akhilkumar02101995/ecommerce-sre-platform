@@ -26,12 +26,14 @@ def test_get_product_by_id():
     response = client.get("/products/1")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "id": 1,
-        "name": "Laptop",
-        "price": 55000.0,
-        "description": "High performance laptop"
-    }
+
+    product = response.json()
+
+    assert product["id"] == 1
+    assert product["name"] == "Laptop"
+    assert product["price"] == 55000.0
+    assert product["description"] == "High performance laptop"
+    assert product["cache"] in ["HIT", "MISS"]
 
 
 def test_product_not_found():
